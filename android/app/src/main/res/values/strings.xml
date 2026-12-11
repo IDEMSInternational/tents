@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Tents</string>
+    <string name="title_activity_main">Tents</string>
+    <string name="package_name">international.idems.games.tents</string>
+    <string name="custom_url_scheme">international.idems.games.tents</string>
+</resources>
