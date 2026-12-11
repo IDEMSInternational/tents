@@ -288,8 +288,8 @@ describe('Tents thinking mode', () => {
 });
 
 describe('Tents sizes and difficulties', () => {
-  it('offers 6×6 to 12×12 in steps of two, at Easy and Hard', () => {
-    expect(game.presets().map((p) => p.name)).toEqual(['6×6', '8×8', '10×10', '12×12']);
+  it('offers 6×6 to 12×12 in steps of two and 15×15, at Easy and Hard', () => {
+    expect(game.presets().map((p) => p.name)).toEqual(['6×6', '8×8', '10×10', '12×12', '15×15']);
     expect(game.difficulties).toEqual(['Easy', 'Hard']);
   });
 
@@ -315,7 +315,6 @@ describe('Tents sizes and difficulties', () => {
     const sizes = [
       ...game.presets().map((p) => p.params),
       game.customParams({ w: 6, h: 15 }),
-      game.customParams({ w: 15, h: 15 }),
     ];
     for (const params of sizes) {
       for (const difficulty of [0, 1]) {

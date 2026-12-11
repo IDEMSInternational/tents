@@ -35,7 +35,7 @@ export function defaultParams(): TentsParams {
 }
 
 export function presets(): Preset<TentsParams>[] {
-  return [6, 8, 10, 12].map((n) => ({
+  return [6, 8, 10, 12, 15].map((n) => ({
     name: `${n}×${n}`,
     params: { w: n, h: n, difficulty: EASY },
   }));
