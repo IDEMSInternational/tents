@@ -9,6 +9,7 @@ import {
   encodeDescription,
   validateDescription,
 } from './description';
+import { TentsTouch } from './input';
 import { decodeParams, encodeParams } from './params';
 import { TentsState, findMistakes, isSolved } from './state';
 import { tentsGame as game } from './tents-game';
@@ -196,7 +197,74 @@ describe('Tents moves', () => {
   });
 });
 
+/** A finger touching down at (x, y) (in squares), moving through `path`, and lifting. */
+function touch(state: TentsState, start: [number, number], ...path: [number, number][]) {
+  const t = new TentsTouch(state, { x: start[0], y: start[1] });
+  for (const [x, y] of path) t.moveTo({ x, y });
+  return t.finish();
+}
+
+describe('Tents taps and swipes', () => {
+  it('puts up a tent with a tap on an empty square, and takes it down with another', () => {
+    let state = small();
+    expect(touch(state, [0.5, 0.5])).toEqual({ kind: 'tent', at: { x: 0, y: 0 } });
+    state = game.applyMove(state, touch(state, [0.5, 0.5])!)!;
+    expect(touch(state, [0.4, 0.6])).toEqual({ kind: 'clear', at: { x: 0, y: 0 } });
+  });
+
+  it('marks grass with a short swipe inside a square, but keeps a wobbly tap a tap', () => {
+    const state = small();
+    expect(touch(state, [2.3, 2.5], [2.7, 2.5])).toEqual({ kind: 'grass', at: { x: 2, y: 2 } });
+    expect(touch(state, [2.5, 2.5], [2.6, 2.55], [2.5, 2.5])).toEqual({
+      kind: 'tent',
+      at: { x: 2, y: 2 },
+    });
+  });
+
+  it('acts only on the square where the touch starts, however far it goes', () => {
+    expect(touch(small(), [0.5, 2.5], [2.5, 2.5], [3.5, 2.5])).toEqual({
+      kind: 'grass',
+      at: { x: 0, y: 2 },
+    });
+  });
+
+  it('ignores trees, and touches that start on the numbers round the grid', () => {
+    expect(touch(small(), [1.5, 0.5])).toBeNull(); // a tree
+    expect(touch(small(), [0.5, -0.4])).toBeNull(); // column 0's number
+    expect(touch(small(), [-0.4, 2.5], [0.5, 2.5])).toBeNull(); // row 2's number
+  });
+
+  it('takes grass off with a swipe or a tap, and leaves a tent alone when swiped', () => {
+    let state = grass(small(), [2, 2]);
+    expect(touch(state, [2.7, 2.5], [2.3, 2.5])).toEqual({ kind: 'clear', at: { x: 2, y: 2 } });
+    expect(touch(state, [2.5, 2.5])).toEqual({ kind: 'clear', at: { x: 2, y: 2 } });
+    state = tent(state, [0, 0]);
+    expect(touch(state, [0.3, 0.5], [0.7, 0.5])).toBeNull();
+  });
+});
+
 describe('Tents thinking mode', () => {
+  /** A touch in thinking mode: a tap, or a short swipe if `swipe`. */
+  function think(state: TentsState, x: number, y: number, swipe = false) {
+    const t = new TentsTouch(state, { x: x + 0.3, y: y + 0.5 }, { thinking: true });
+    if (swipe) t.moveTo({ x: x + 0.7, y: y + 0.5 });
+    return t.finish();
+  }
+
+  it('makes taps and swipes tentative, and protects sure tents and grass', () => {
+    let state = grass(tent(small(), [0, 0]), [2, 0]);
+    expect(think(state, 3, 1)).toEqual({ kind: 'tent', at: { x: 3, y: 1 }, tentative: true });
+    expect(think(state, 2, 2, true)).toEqual({
+      kind: 'grass',
+      at: { x: 2, y: 2 },
+      tentative: true,
+    });
+    expect(think(state, 0, 0)).toBeNull(); // a sure tent
+    expect(think(state, 2, 0, true)).toBeNull(); // sure grass
+    state = game.applyMove(state, think(state, 3, 1)!)!;
+    expect(think(state, 3, 1)).toEqual({ kind: 'clear', at: { x: 3, y: 1 } });
+  });
+
   it('places tentative tents and grass that can be kept or discarded', () => {
     let state = tent(small(), [0, 0]);
     state = game.applyMove(state, { kind: 'tent', at: { x: 3, y: 1 }, tentative: true })!;
