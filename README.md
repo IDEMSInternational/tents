@@ -19,7 +19,7 @@ row and column.
 - **Show mistakes** marks in red a row or column with too many tents (or
   too few once it's full), tents that touch, and trees and tents that can't
   be paired up.
-- Sizes 6×6 to 12×12, or a custom size up to 15×15, at Easy and Hard (the
+- Sizes 6×6, 8×8, 10×10, 12×12 and 15×15, or a custom size up to 15×15, at Easy and Hard (the
   original's Easy and Tricky).
 - An interactive tutorial on first launch (and from the **?** button).
 - Puzzles are generated on the device; the generator and solver are exact

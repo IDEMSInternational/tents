@@ -1,0 +1,125 @@
+@let s = state();
+@let v = view();
+
+<svg
+  class="board-svg"
+  #svg
+  role="img"
+  [attr.aria-label]="'Tents puzzle, ' + s.w + ' by ' + s.h"
+  [attr.viewBox]="viewBox()"
+  (pointerdown)="onPointerDown($event)"
+  (pointermove)="onPointerMove($event)"
+  (pointerup)="onPointerUp($event)"
+  (pointercancel)="cancelTouch()"
+  (contextmenu)="$event.preventDefault()"
+>
+  <rect class="board-paper" x="0" y="0" [attr.width]="s.w" [attr.height]="s.h" rx="0.2" />
+
+  <!-- Grass stays inside the paper's rounded corners. -->
+  <clipPath [attr.id]="clipId">
+    <rect x="0.02" y="0.02" [attr.width]="s.w - 0.04" [attr.height]="s.h - 0.04" rx="0.18" />
+  </clipPath>
+  <g [attr.clip-path]="'url(#' + clipId + ')'">
+    @for (g of v.grass; track $index) {
+      <rect
+        class="grass"
+        [class.tentative]="g.tentative"
+        [class.going]="g.going"
+        [class.coming]="g.coming"
+        [attr.x]="g.x"
+        [attr.y]="g.y"
+        width="1"
+        height="1"
+      />
+    }
+  </g>
+
+  @for (l of gridLines(); track $index) {
+    <line class="board-grid" [attr.x1]="l.x1" [attr.y1]="l.y1" [attr.x2]="l.x2" [attr.y2]="l.y2" />
+  }
+
+  <!-- The grass's tufts, over the grid lines. -->
+  @for (g of v.grass; track $index) {
+    <g
+      class="tuft"
+      [class.tentative]="g.tentative"
+      [class.going]="g.going"
+      [class.coming]="g.coming"
+      [attr.transform]="'translate(' + g.x + ',' + g.y + ')'"
+    >
+      <path d="M0.38 0.66 L0.33 0.44" />
+      <path d="M0.5 0.66 L0.5 0.38" />
+      <path d="M0.62 0.66 L0.67 0.44" />
+    </g>
+  }
+
+  <!-- Each column's number above it, each row's to its left. -->
+  @for (n of v.numbers; track $index) {
+    <text class="number" [class.broken]="n.broken" [attr.x]="n.x" [attr.y]="n.y">
+      {{ n.n }}
+    </text>
+  }
+
+  @if (hintView(); as h) {
+    @if (h.line; as l) {
+      <rect
+        class="board-hint line"
+        [attr.x]="l.x + 0.04"
+        [attr.y]="l.y + 0.04"
+        [attr.width]="l.w - 0.08"
+        [attr.height]="l.h - 0.08"
+        rx="0.2"
+      />
+    }
+    @if (h.outline; as o) {
+      <rect
+        class="board-hint outline"
+        [attr.x]="o.x + 0.04"
+        [attr.y]="o.y + 0.04"
+        width="0.92"
+        height="0.92"
+        rx="0.18"
+      />
+    }
+    <rect
+      class="board-hint"
+      [attr.x]="h.square.x + 0.07"
+      [attr.y]="h.square.y + 0.07"
+      width="0.86"
+      height="0.86"
+      rx="0.15"
+    />
+  }
+
+  @for (t of v.trees; track $index) {
+    <g class="tree" [class.wrong]="t.wrong" [attr.transform]="'translate(' + t.x + ',' + t.y + ')'">
+      <rect class="trunk" x="0.44" y="0.55" width="0.12" height="0.3" rx="0.03" />
+      <circle class="leaves" cx="0.5" cy="0.42" r="0.3" />
+      <circle class="shine" cx="0.4" cy="0.36" r="0.1" />
+    </g>
+  }
+
+  @for (t of v.tents; track $index) {
+    <g
+      class="tent"
+      [class.wrong]="t.wrong"
+      [class.tentative]="t.tentative"
+      [attr.transform]="'translate(' + t.x + ',' + t.y + ')'"
+    >
+      <path class="canvas" d="M0.5 0.2 L0.84 0.8 L0.16 0.8 Z" />
+      @if (!t.tentative) {
+        <path class="door" d="M0.5 0.48 L0.6 0.8 L0.4 0.8 Z" />
+      }
+    </g>
+  }
+
+  @if (hintView(); as h) {
+    @if (!swipe()) {
+      <g boardFinger [at]="h.tap" [along]="h.along" />
+    }
+  }
+
+  @if (noteLabel(); as label) {
+    <g boardLabel class="note" role="status" [label]="label" />
+  }
+</svg>
